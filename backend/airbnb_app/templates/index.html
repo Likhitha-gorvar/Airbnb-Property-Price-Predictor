@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Airbnb Price Predictor</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Airbnb Price Predictor</h1>
+            <p>Predict nightly rental prices using Machine Learning</p>
+        </header>
+        
+        <div class="feature-navigation">
+            <p>Also try our <a href="/property-predict/">Property Price Predictor</a> for real estate pricing</p>
+        </div>
+        
+        <div class="instructions">
+            <h2>How to Use This Tool</h2>
+            <ol>
+                <li>Fill in the details of your Airbnb listing below</li>
+                <li>Choose between Random Forest or AdaBoost model</li>
+                <li>Click "Predict Price" to see the estimated nightly rate</li>
+            </ol>
+            <div class="tips">
+                <h3>Quick Tips</h3>
+                <ul>
+                    <li>More bedrooms and bathrooms typically increase price</li>
+                    <li>Higher availability may affect pricing strategy</li>
+                    <li>Location significantly impacts rental prices</li>
+                </ul>
+            </div>
+        </div>
+        
+        <main>
+            <form id="predictForm">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="bedrooms">Bedrooms <span class="help-icon" title="Number of bedrooms in the listing">ⓘ</span>:</label>
+                    <input type="number" id="bedrooms" name="bedrooms" step="1" min="0" required>
+                    <div class="input-hint">Enter 0 for studio apartments</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="bathrooms">Bathrooms <span class="help-icon" title="Number of bathrooms in the listing">ⓘ</span>:</label>
+                    <input type="number" id="bathrooms" name="bathrooms" step="0.5" min="0" required>
+                    <div class="input-hint">Use 0.5 for half baths</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="accommodates">Accommodates <span class="help-icon" title="Maximum number of guests the listing can accommodate">ⓘ</span>:</label>
+                    <input type="number" id="accommodates" name="accommodates" min="1" required>
+                    <div class="input-hint">Minimum 1 guest</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="availability_365">Availability (days/year) <span class="help-icon" title="How many days per year the listing is available for booking">ⓘ</span>:</label>
+                    <input type="number" id="availability_365" name="availability_365" min="0" max="365" required>
+                    <div class="input-hint">Enter 365 for year-round availability</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="number_of_reviews">Number of Reviews <span class="help-icon" title="Total number of reviews the listing has received">ⓘ</span>:</label>
+                    <input type="number" id="number_of_reviews" name="number_of_reviews" min="0" required>
+                    <div class="input-hint">More reviews may indicate higher trust</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="room_type">Room Type <span class="help-icon" title="Type of space being offered">ⓘ</span>:</label>
+                    <select id="room_type" name="room_type" required>
+                        <option value="Entire home/apt">Entire home/apt</option>
+                        <option value="Private room">Private room</option>
+                        <option value="Shared room">Shared room</option>
+                        <option value="Hotel room">Hotel room</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="neighbourhood_cleansed">Neighbourhood <span class="help-icon" title="Location of the listing">ⓘ</span>:</label>
+                    <select id="neighbourhood_cleansed" name="neighbourhood_cleansed" required>
+                        <option value="West Queen Anne">West Queen Anne</option>
+                        <option value="Adams">Adams</option>
+                        <option value="West Woodland">West Woodland</option>
+                        <option value="East Queen Anne">East Queen Anne</option>
+                        <option value="Wallingford">Wallingford</option>
+                        <option value="North Queen Anne">North Queen Anne</option>
+                        <option value="Green Lake">Green Lake</option>
+                        <option value="Westlake">Westlake</option>
+                        <option value="Mann">Mann</option>
+                        <option value="Madrona">Madrona</option>
+                        <option value="University District">University District</option>
+                        <option value="Harrison/Denny-Blaine">Harrison/Denny-Blaine</option>
+                        <option value="Minor">Minor</option>
+                        <option value="Leschi">Leschi</option>
+                        <option value="Atlantic">Atlantic</option>
+                        <option value="Pike-Market">Pike-Market</option>
+                        <option value="Eastlake">Eastlake</option>
+                        <option value="South Lake Union">South Lake Union</option>
+                        <option value="Lawton Park">Lawton Park</option>
+                        <option value="Briarcliff">Briarcliff</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label>Model <span class="help-icon" title="Machine learning model to use for prediction">ⓘ</span>:</label>
+                    <div class="radio-group">
+                        <input type="radio" id="randomforest" name="model_choice" value="randomforest" checked>
+                        <label for="randomforest">Random Forest</label>
+                        
+                        <input type="radio" id="adaboost" name="model_choice" value="adaboost">
+                        <label for="adaboost">AdaBoost</label>
+                    </div>
+                    <div class="model-info">
+                        <p id="randomforest-info" class="model-description">Random Forest: Ensemble method that builds multiple decision trees and combines their predictions. Good for complex relationships.</p>
+                        <p id="adaboost-info" class="model-description hidden">AdaBoost: Adaptive boosting algorithm that focuses on difficult cases. Good for improving weak learners.</p>
+                    </div>
+                </div>
+                
+                <button type="submit">Predict Price</button>
+            </form>
+            
+            <div id="result"></div>
+            <div id="loading" class="hidden">Predicting...</div>
+            <div id="history" class="hidden">
+                <h3>Recent Predictions</h3>
+                <ul id="history-list"></ul>
+            </div>
+        </main>
+        
+        <div class="model-comparison">
+            <h3>Model Comparison</h3>
+            <div class="comparison-info">
+                <p><strong>Random Forest</strong> generally performs better with complex datasets and handles outliers well.</p>
+                <p><strong>AdaBoost</strong> focuses on difficult cases and can improve weak learners.</p>
+                <p>Try both models to see which gives more accurate predictions for your area.</p>
+            </div>
+        </div>
+        
+        <div class="analytics-section">
+            <h3>Data Analytics & Visualization</h3>
+            <div class="chart-container">
+                <canvas id="featureImportanceChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="modelPerformanceChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="priceDistributionChart"></canvas>
+            </div>
+            <button id="loadAnalytics">Load Analytics Data</button>
+        </div>
+    </div>
+    
+    <script src="{% static 'js/script.js' %}"></script>
+</body>
+</html>

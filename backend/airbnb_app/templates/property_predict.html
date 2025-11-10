@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+{% load static %}
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Property Price Predictor</title>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Property Price Predictor</h1>
+            <p>Predict property prices using Machine Learning</p>
+        </header>
+        
+        <div class="feature-navigation">
+            <p>Also try our <a href="/">Airbnb Price Predictor</a> for rental pricing</p>
+        </div>
+        
+        <div class="instructions">
+            <h2>How to Use This Tool</h2>
+            <ol>
+                <li>Fill in the details of the property below</li>
+                <li>Choose between Random Forest or AdaBoost model</li>
+                <li>Click "Predict Price" to see the estimated property value</li>
+            </ol>
+            <div class="tips">
+                <h3>Quick Tips</h3>
+                <ul>
+                    <li>Location significantly impacts property prices</li>
+                    <li>Total square footage is a key factor in pricing</li>
+                    <li>Number of bedrooms and bathrooms affect value</li>
+                </ul>
+            </div>
+        </div>
+        
+        <main>
+            <form id="propertyPredictForm">
+                {% csrf_token %}
+                <div class="form-group">
+                    <label for="location">Location <span class="help-icon" title="Area/neighborhood of the property">ⓘ</span>:</label>
+                    <input type="text" id="location" name="location" required placeholder="e.g., Whitefield, Koramangala">
+                    <div class="input-hint">Enter the location/area of the property</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="total_sqft">Total Square Feet <span class="help-icon" title="Total area of the property in square feet">ⓘ</span>:</label>
+                    <input type="number" id="total_sqft" name="total_sqft" min="300" max="10000" required>
+                    <div class="input-hint">Enter the total area in square feet (300-10000)</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="bath">Number of Bathrooms <span class="help-icon" title="Total number of bathrooms">ⓘ</span>:</label>
+                    <input type="number" id="bath" name="bath" min="1" max="10" required>
+                    <div class="input-hint">Enter the number of bathrooms</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="bhk">BHK (Bedroom-Hall-Kitchen) <span class="help-icon" title="Number of bedrooms">ⓘ</span>:</label>
+                    <input type="number" id="bhk" name="bhk" min="1" max="10" required>
+                    <div class="input-hint">Enter the number of bedrooms (BHK)</div>
+                </div>
+                
+                <div class="form-group">
+                    <label>Model <span class="help-icon" title="Machine learning model to use for prediction">ⓘ</span>:</label>
+                    <div class="radio-group">
+                        <input type="radio" id="rf_property" name="model_choice" value="randomforest" checked>
+                        <label for="rf_property">Random Forest</label>
+                        
+                        <input type="radio" id="ada_property" name="model_choice" value="adaboost">
+                        <label for="ada_property">AdaBoost</label>
+                    </div>
+                    <div class="model-info">
+                        <p id="rf-property-info" class="model-description">Random Forest: Ensemble method that builds multiple decision trees and combines their predictions. Good for complex relationships.</p>
+                        <p id="ada-property-info" class="model-description hidden">AdaBoost: Adaptive boosting algorithm that focuses on difficult cases. Good for improving weak learners.</p>
+                    </div>
+                </div>
+                
+                <button type="submit">Predict Property Price</button>
+            </form>
+            
+            <div id="propertyResult"></div>
+            <div id="propertyLoading" class="hidden">Predicting...</div>
+            <div id="propertyHistory" class="hidden">
+                <h3>Recent Predictions</h3>
+                <ul id="propertyHistoryList"></ul>
+            </div>
+        </main>
+        
+        <div class="model-comparison">
+            <h3>Model Comparison</h3>
+            <div class="comparison-info">
+                <p><strong>Random Forest</strong> generally performs better with complex datasets and handles outliers well.</p>
+                <p><strong>AdaBoost</strong> focuses on difficult cases and can improve weak learners.</p>
+                <p>Try both models to see which gives more accurate predictions for your area.</p>
+            </div>
+        </div>
+        
+        <div class="analytics-section">
+            <h3>Data Analytics & Visualization</h3>
+            <div class="chart-container">
+                <canvas id="featureImportanceChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="modelPerformanceChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="priceDistributionChart"></canvas>
+            </div>
+            <button id="loadAnalytics">Load Analytics Data</button>
+        </div>
+    </div>
+    
+    <script src="{% static 'js/property_script.js' %}"></script>
+</body>
+</html>
